@@ -1,65 +1,136 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import { useState, useEffect } from 'react';
+import { CalendarHeader } from '@/components/CalendarHeader';
+import { CalendarGrid } from '@/components/CalendarGrid';
+import { NotesPanel } from '@/components/NotesPanel';
+import { ThemeSwitcher } from '@/components/ThemeSwitcher';
+import { useCalendar } from '@/hooks/useCalendar';
+import { useNotes } from '@/hooks/useNotes';
+import { useTheme } from '@/hooks/useTheme';
+import { cn } from '@/lib/utils';
+
+export default function CalendarPage() {
+  const {
+    currentDate,
+    startDate,
+    endDate,
+    hoverDate,
+    setHoverDate,
+    nextMonth,
+    prevMonth,
+    selectDate,
+    clearSelection
+  } = useCalendar();
+
+  const {
+    notes,
+    globalNote,
+    saveNote,
+    saveGlobalNote
+  } = useNotes();
+
+  const {
+    activeTheme,
+    changeTheme,
+    themes
+  } = useTheme();
+
+  // Animation state for the flip effect
+  const [isFlipping, setIsFlipping] = useState(false);
+  const [displayDate, setDisplayDate] = useState(currentDate);
+
+  const handleMonthChange = (direction: 'next' | 'prev') => {
+    setIsFlipping(true);
+    setTimeout(() => {
+      if (direction === 'next') nextMonth();
+      else prevMonth();
+      setIsFlipping(false);
+    }, 300); // Halfway through the flip
+  };
+
+  // Sync display date for smooth animation
+  useEffect(() => {
+    setDisplayDate(currentDate);
+  }, [currentDate]);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+    <main className="min-h-screen p-4 sm:p-8 md:p-12 lg:p-24 bg-gradient-to-br from-slate-50 to-slate-200 dark:from-slate-900 dark:to-slate-800 flex flex-col items-center justify-center">
+      
+      {/* Top Bar with Theme Switcher */}
+      <div className="w-full max-w-6xl mb-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-black tracking-tighter text-foreground uppercase">
+            Interactive <span className="text-[var(--accent)]">Wall</span> Calendar
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+          <p className="text-xs text-foreground/40 font-medium">EST. 2026 • DESIGNED FOR PRODUCTIVITY</p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+        <ThemeSwitcher 
+          themes={themes} 
+          activeTheme={activeTheme} 
+          onChangeTheme={changeTheme} 
+        />
+      </div>
+
+      {/* Main Calendar Container */}
+      <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 rounded-3xl overflow-hidden shadow-2xl bg-white/20 backdrop-blur-xl border border-white/30">
+        
+        {/* Left Section: CalendarGrid + Header (8 columns) */}
+        <div className="lg:col-span-8 flex flex-col border-r border-border/50">
+          <div className={cn(
+            "transition-all duration-500 ease-in-out transform-gpu",
+            isFlipping ? "opacity-0 scale-95 rotate-x-12" : "opacity-100 scale-100 rotate-x-0"
+          )}>
+            <CalendarHeader 
+              currentDate={displayDate} 
+              onNextMonth={() => handleMonthChange('next')} 
+              onPrevMonth={() => handleMonthChange('prev')} 
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            <CalendarGrid 
+              currentDate={displayDate}
+              startDate={startDate}
+              endDate={endDate}
+              hoverDate={hoverDate}
+              onSelectDate={selectDate}
+              onHoverDate={setHoverDate}
+              notes={notes}
+            />
+          </div>
+          
+          {/* Footer Info */}
+          <div className="p-4 bg-white/10 border-t border-border/50 flex items-center justify-between">
+            <div className="flex gap-4">
+              <div className="flex items-center gap-1.5">
+                <div className="w-2 h-2 rounded-full bg-red-400" />
+                <span className="text-[10px] font-bold uppercase text-foreground/40">Holidays</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <div className="w-2 h-2 rounded-full bg-[var(--accent)]" />
+                <span className="text-[10px] font-bold uppercase text-foreground/40">Reminders</span>
+              </div>
+            </div>
+            <p className="text-[10px] font-bold text-foreground/20 italic">Select range to block dates</p>
+          </div>
         </div>
-      </main>
-    </div>
+
+        {/* Right Section: Notes Panel (4 columns) */}
+        <div className="lg:col-span-4 h-[500px] lg:h-auto">
+          <NotesPanel 
+            startDate={startDate}
+            endDate={endDate}
+            notes={notes}
+            globalNote={globalNote}
+            onSaveNote={saveNote}
+            onSaveGlobalNote={saveGlobalNote}
+            onClearSelection={clearSelection}
+          />
+        </div>
+      </div>
+      
+      {/* Decorative Shadow/Depth Elements */}
+      <div className="mt-12 text-center opacity-20 hover:opacity-100 transition-opacity">
+        <p className="text-xs font-mono">NEXT.JS • REACT 19 • TAILWIND 4 • PREMIUM UI</p>
+      </div>
+    </main>
   );
 }
